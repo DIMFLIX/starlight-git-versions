@@ -9,6 +9,12 @@ Unlike folder-based versioning (copy `src/content/docs` into `<version>/` and co
 npm install https://github.com/DIMFLIX/starlight-git-versions.git
 ```
 
+In CI, pin a tag archive instead: npm normalises `git+https://` GitHub specs to `ssh://`, which needs a deploy key on the runner, while a tarball URL is plain HTTPS and the lockfile still pins an integrity hash.
+
+```json
+"starlight-git-versions": "https://github.com/DIMFLIX/starlight-git-versions/archive/refs/tags/v0.1.0.tar.gz"
+```
+
 Requires a full clone of your repo at build time (`fetch-depth: 0` in GitHub Actions), because the archive is read out of git history.
 
 ```js
