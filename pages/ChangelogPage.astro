@@ -1,0 +1,18 @@
+---
+/**
+ * Injected at `/<locale>/<changelog.route>/` for every locale of the site.
+ */
+import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
+
+import Changelog from '../components/Changelog.astro';
+import pluginData from 'virtual:starlight-git-versions';
+
+const pathname = Astro.url.pathname.split('/').filter(Boolean);
+const locale = pluginData.locales.find((dir) => dir && pathname[0] === dir) ?? pluginData.locales[0] ?? '';
+const isRu = locale.startsWith('ru');
+const title = isRu ? 'Что нового' : "What's new";
+---
+
+<StarlightPage frontmatter={{ title }}>
+	<Changelog locale={locale} />
+</StarlightPage>

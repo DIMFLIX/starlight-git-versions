@@ -1,0 +1,20 @@
+---
+/**
+ * Wraps Starlight's markdown renderer to add the page-level “new/updated”
+ * pill and a hidden Pagefind filter scoped to the version being read.
+ */
+import Default from '@astrojs/starlight/components/MarkdownContent.astro';
+
+import DocChangePill from './DocChangePill.astro';
+import { versionsData } from '../libs/component-data.ts';
+import { parseSlug, versionFilterId } from '../libs/routes.ts';
+
+const { entry } = Astro.locals.starlightRoute;
+const { version } = parseSlug(entry?.slug, versionsData.locales);
+---
+
+<Default>
+	<span hidden data-pagefind-filter={`version:${versionFilterId(version)}`}></span>
+	<DocChangePill />
+	<slot />
+</Default>

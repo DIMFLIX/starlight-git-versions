@@ -1,0 +1,51 @@
+{
+	"name": "starlight-git-versions",
+	"version": "0.0.1",
+	"type": "module",
+	"description": "Starlight plugin: documentation versions archived from git refs, with changelog, sidebar change markers and read state.",
+	"license": "GPL-3.0-or-later",
+	"author": "DIMFLIX <dimflix.official@gmail.com> (https://github.com/DIMFLIX)",
+	"homepage": "https://github.com/DIMFLIX/starlight-git-versions#readme",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/DIMFLIX/starlight-git-versions.git"
+	},
+	"bugs": {
+		"url": "https://github.com/DIMFLIX/starlight-git-versions/issues"
+	},
+	"exports": {
+		".": "./index.ts",
+		"./middleware": "./middleware.ts",
+		"./components/*": "./components/*",
+		"./pages/*": "./pages/*",
+		"./virtual": "./virtual.d.ts"
+	},
+	"files": [
+		"index.ts",
+		"middleware.ts",
+		"virtual.d.ts",
+		"libs",
+		"components",
+		"pages",
+		"README.md",
+		"LICENSE"
+	],
+	"keywords": [
+		"astro",
+		"astro-integration",
+		"starlight",
+		"starlight-plugin",
+		"docs",
+		"versioning",
+		"versioned-docs",
+		"changelog",
+		"i18n"
+	],
+	"engines": {
+		"node": ">=20"
+	},
+	"peerDependencies": {
+		"@astrojs/starlight": ">=0.30.0",
+		"astro": ">=5.0.0"
+	}
+}
