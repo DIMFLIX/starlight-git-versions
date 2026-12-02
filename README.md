@@ -5,8 +5,11 @@ Documentation versions for [Starlight](https://starlight.astro.build) that live 
 Unlike folder-based versioning (copy `src/content/docs` into `<version>/` and commit it), this plugin materialises an archive at build time by reading the docs tree out of a git ref (`tag`/`branch`/`commit`). Your repository keeps one copy of the docs; release tags are the source of truth for old versions.
 
 ```bash
-npm install starlight-git-versions
+# not on npm yet — install straight from git
+npm install https://github.com/DIMFLIX/starlight-git-versions.git
 ```
+
+Requires a full clone of your repo at build time (`fetch-depth: 0` in GitHub Actions), because the archive is read out of git history.
 
 ```js
 // astro.config.mjs
@@ -99,4 +102,8 @@ starlightGitVersions({
 
 - Site search still covers archived pages; per-version search filtering is not wired up yet.
 - Auto-generated labels for archived versions use the default locale titles.
-- `astro dev` materialises the archive on start; edit a page of an old version through its override (`versions/<slug>/`) rather than the generated copy.
+- `astro dev` materialises the archive on start; archived pages are build output, so fix a typo in an old version by tagging a corrected ref rather than editing the copy.
+
+## License
+
+GPL-3.0-or-later. See [LICENSE](./LICENSE).
