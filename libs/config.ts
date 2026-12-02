@@ -4,6 +4,8 @@
  * `zod`.
  */
 
+import { DEFAULT_STORAGE_PREFIX } from './read-state.ts';
+
 export interface VersionConfig {
 	/** Numeric slug, also used as the URL segment: `/en/3.0/…`. */
 	slug: string;
@@ -11,10 +13,18 @@ export interface VersionConfig {
 	label?: string;
 	/** Git ref the archive is built from; defaults to `docs/<slug>`. */
 	ref?: string;
-	/** Hand-written changelog, relative to `versionsDir`. */
+	/** Hand-written changelog; resolved against the project root, then `versionsDir`. */
 	changelog?: string;
 	/** Sidebar for this version: file path, inline items, or `null`. */
 	nav?: string | unknown[] | null;
+	/**
+	 * How the docs of this version sit in its git ref:
+	 * `flat` — at `<docsDir>/<locale>/…` and moved into `<slug>/` on build;
+	 * `versioned` — already at `<docsDir>/<locale>/<slug>/…`, copied as is.
+	 */
+	layout: 'flat' | 'versioned';
+	/** Directory with page overrides, relative to the project root. */
+	overrides?: string;
 	/** Routes (version-less) that must not exist in this archive. */
 	removed: string[];
 	/** Set to false to keep a version configured but not built. */
@@ -26,7 +36,13 @@ export interface PluginConfig {
 	versions: VersionConfig[];
 	docsDir: string;
 	versionsDir: string;
-	changelog: { enabled: boolean; route: string };
+	changelog: {
+		enabled: boolean;
+		route: string;
+		/** Page title: a string or a `{ en: '…', ru: '…' }` map. */
+		title: string | Record<string, string> | null;
+		description: string | Record<string, string> | null;
+	};
 	markers: {
 		sidebar: boolean;
 		pill: boolean;
@@ -36,6 +52,8 @@ export interface PluginConfig {
 	};
 	/** Prefix of the hidden sidebar group labels. */
 	groupsPrefix: string;
+	/** localStorage key prefix of the read state. */
+	storagePrefix: string;
 }
 
 export interface UserConfig {
@@ -46,17 +64,26 @@ export interface UserConfig {
 		ref?: string;
 		changelog?: string;
 		nav?: string | unknown[] | null;
+		layout?: 'flat' | 'versioned';
+		overrides?: string;
 		removed?: string[];
 		enabled?: boolean;
 	}[];
 	docsDir?: string;
 	versionsDir?: string;
-	changelog?: { enabled?: boolean; route?: string };
+	changelog?: {
+		enabled?: boolean;
+		route?: string;
+		title?: string | Record<string, string>;
+		description?: string | Record<string, string>;
+	};
 	markers?: Partial<PluginConfig['markers']>;
 	groupsPrefix?: string;
+	storagePrefix?: string;
 }
 
 const VERSION_SLUG_RE = /^\d+(?:\.\d+)*$/;
+const LAYOUTS = new Set(['flat', 'versioned']);
 
 function fail(message: string): never {
 	throw new Error(`Invalid starlight-git-versions configuration: ${message}`);
@@ -80,12 +107,18 @@ export function parseConfig(userConfig: UserConfig): PluginConfig {
 		if (!VERSION_SLUG_RE.test(slug)) {
 			fail(`${at}.slug "${slug}" must look like "3.0" or "1.2.3" (digits and dots only).`);
 		}
+		const layout = version.layout ?? 'flat';
+		if (!LAYOUTS.has(layout)) {
+			fail(`${at}.layout "${layout}" must be either "flat" or "versioned".`);
+		}
 		return {
 			slug,
 			label: version.label ?? slug,
 			ref: version.ref ?? `docs/${slug}`,
 			changelog: version.changelog,
 			nav: version.nav,
+			layout,
+			overrides: version.overrides,
 			removed: version.removed ?? [],
 			enabled: version.enabled ?? true,
 		} satisfies VersionConfig;
@@ -108,6 +141,8 @@ export function parseConfig(userConfig: UserConfig): PluginConfig {
 		changelog: {
 			enabled: userConfig.changelog?.enabled ?? true,
 			route: (userConfig.changelog?.route ?? 'changelog').replace(/^\/+|\/+$/g, ''),
+			title: userConfig.changelog?.title ?? null,
+			description: userConfig.changelog?.description ?? null,
 		},
 		markers: {
 			sidebar: userConfig.markers?.sidebar ?? true,
@@ -117,5 +152,6 @@ export function parseConfig(userConfig: UserConfig): PluginConfig {
 			unreadCounter: userConfig.markers?.unreadCounter ?? true,
 		},
 		groupsPrefix: userConfig.groupsPrefix ?? 'sgv:',
+		storagePrefix: userConfig.storagePrefix ?? DEFAULT_STORAGE_PREFIX,
 	};
 }

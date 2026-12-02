@@ -7,10 +7,14 @@
  * for archives.
  */
 
-const PREFIX = 'starlight-git-versions:read:';
+export const DEFAULT_STORAGE_PREFIX = 'starlight-git-versions:read:';
 
-export function readKey(bucket: string, locale: string): string {
-	return `${PREFIX}${bucket}:${locale}`;
+export function readKey(
+	bucket: string,
+	locale: string,
+	prefix: string = DEFAULT_STORAGE_PREFIX
+): string {
+	return `${prefix}${bucket}:${locale}`;
 }
 
 /** Set of routes the visitor has already opened in this bucket + locale. */

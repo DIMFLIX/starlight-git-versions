@@ -7,12 +7,20 @@ import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
 import Changelog from '../components/Changelog.astro';
 import pluginData from 'virtual:starlight-git-versions';
 
+/** Localised string from a `{ en, ru }` map, a plain string, or a fallback. */
+function pick(value: string | Record<string, string> | null, locale: string, fallback: string): string {
+	if (!value) return fallback;
+	if (typeof value === 'string') return value;
+	return value[locale] ?? value[pluginData.defaultLocale] ?? Object.values(value)[0] ?? fallback;
+}
+
 const pathname = Astro.url.pathname.split('/').filter(Boolean);
 const locale = pluginData.locales.find((dir) => dir && pathname[0] === dir) ?? pluginData.locales[0] ?? '';
-const isRu = locale.startsWith('ru');
-const title = isRu ? 'Что нового' : "What's new";
+const code = pluginData.codes?.[locale] ?? locale;
+const title = pick(pluginData.changelogTitle, code, "What's new");
+const description = pick(pluginData.changelogDescription, code, 'Documentation changelog');
 ---
 
-<StarlightPage frontmatter={{ title }}>
+<StarlightPage frontmatter={{ title, description, tableOfContents: false }}>
 	<Changelog locale={locale} />
 </StarlightPage>

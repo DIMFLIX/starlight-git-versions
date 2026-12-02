@@ -105,7 +105,10 @@ export function prefixNav(items: SidebarItem[], slug: string): SidebarItem[] {
 }
 
 function readNavFile(projectRoot: string, config: PluginConfig, file: string): SidebarItem[] {
-	const full = path.resolve(projectRoot, config.versionsDir, file);
+	// Authored paths may be relative to the project root (`versions/3.0/nav.json`)
+	// or to `versionsDir` (`3.0/nav.json`); both are accepted.
+	const fromRoot = path.resolve(projectRoot, file);
+	const full = existsSync(fromRoot) ? fromRoot : path.resolve(projectRoot, config.versionsDir, file);
 	if (!existsSync(full)) throw new Error(`Missing navigation file: ${path.relative(projectRoot, full)}`);
 	return JSON.parse(readFileSync(full, 'utf8'));
 }

@@ -83,7 +83,7 @@ const entryTitle = (item: { path: string; titles: Record<string, string | null> 
 	item.titles?.[noteLocale] ?? item.titles?.en ?? Object.values(item.titles ?? {})[0] ?? item.path.split('/').pop() ?? item.path;
 ---
 
-<div class="changelog" data-changelog data-locale={locale} data-label-read={titles.read} data-label-allread={titles.allRead}>
+<div class="changelog" data-changelog data-locale={locale} data-storage-prefix={versionsData.storagePrefix} data-label-read={titles.read} data-label-allread={titles.allRead}>
 	<p class="changelog__legend">{titles.legend}</p>
 
 	{
@@ -166,12 +166,13 @@ const entryTitle = (item: { path: string; titles: Record<string, string | null> 
 	const root = document.querySelector('[data-changelog]');
 	if (root) {
 		const locale = root.getAttribute('data-locale') ?? 'en';
+		const storagePrefix = root.getAttribute('data-storage-prefix') ?? undefined;
 		const readLabel = root.getAttribute('data-label-read') ?? 'read';
 		const allReadLabel = root.getAttribute('data-label-allread') ?? 'Everything is read';
 
 		const paint = (section: Element) => {
 			const bucket = section.getAttribute('data-bucket') ?? 'latest';
-			const read = loadReadSet(readKey(bucket, locale));
+			const read = loadReadSet(readKey(bucket, locale, storagePrefix));
 			const items = section.querySelectorAll<HTMLElement>('[data-route]');
 			for (const item of items) {
 				const route = item.getAttribute('data-route') ?? '';
@@ -194,12 +195,12 @@ const entryTitle = (item: { path: string; titles: Record<string, string | null> 
 			const button = section.querySelector<HTMLButtonElement>('[data-mark-all]');
 			button?.addEventListener('click', () => {
 				const bucket = section.getAttribute('data-bucket') ?? 'latest';
-				const read = loadReadSet(readKey(bucket, locale));
+				const read = loadReadSet(readKey(bucket, locale, storagePrefix));
 				for (const item of section.querySelectorAll('[data-route]')) {
 					const route = item.getAttribute('data-route');
 					if (route !== null) read.add(route);
 				}
-				saveReadSet(readKey(bucket, locale), read);
+				saveReadSet(readKey(bucket, locale, storagePrefix), read);
 				paint(section);
 			});
 		}

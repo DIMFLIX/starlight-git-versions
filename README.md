@@ -58,17 +58,37 @@ starlightGitVersions({
 			slug: '1.0',            // numeric, used in URLs: /1.0/…
 			label: '1.0',           // sidebar label, defaults to slug
 			ref: 'docs/1.0',        // git ref, defaults to `docs/<slug>`
-			nav: 'versions/1.0/nav.json', // optional authored sidebar for the archive
-			removed: ['old/page'],  // routes dropped from this version
-			changelog: 'versions/2.0/changelog.json', // optional override
+			layout: 'flat',         // 'flat' (docs at the ref root) or 'versioned'
+			nav: '1.0/nav.json',    // optional authored sidebar, relative to `versionsDir`
+			overrides: 'versions/1.0/content', // page overrides, defaults to `<versionsDir>/<slug>/content`
+			removed: ['old/page'],  // docs-relative routes dropped from this version
+			changelog: 'versions/1.0/changelog.json', // optional override
 		},
 	],
 	docsDir: 'src/content/docs',
 	versionsDir: 'versions',
-	changelog: { enabled: true, route: 'changelog' },
+	changelog: {
+		enabled: true,
+		route: 'changelog',
+		title: { en: "What's new", ru: 'Что нового' }, // string or locale map
+		description: 'What changed in each release',
+	},
 	markers: { sidebar: true, pill: true, banner: true, select: true },
+	storagePrefix: 'meowrch:docs:read:', // keep old localStorage keys when migrating
 });
 ```
+
+### `layout` — flat or already-versioned archives
+
+`layout: 'flat'` (default) expects the ref to contain the docs tree at its root
+(`<locale>/<route>`), the usual state of a repo before versioning: the plugin
+moves those pages into `<docsDir>/<locale>/<slug>/`.
+
+`layout: 'versioned'` is for repositories that already keep folder archives
+(`<locale>/<slug>/<route>`): the pages are copied in place, without another
+level and without rewriting relative imports. `removed` and `overrides` work
+the same way in both modes.
+
 
 ## Changelog
 
@@ -96,7 +116,7 @@ starlightGitVersions({
 | Materialised archive | `src/content/docs/<locale>/<slug>` (git-ignored) |
 | Changelog | `versions/<label>/changelog.json` |
 | Authored archive sidebar | `versions/<slug>/nav.json` |
-| Read state | `localStorage` key `starlight-git-versions:read:<version>:<locale>` |
+| Read state | `localStorage` key `<storagePrefix><version>:<locale>`, default prefix `starlight-git-versions:read:` |
 
 ## Limitations (v0.1)
 

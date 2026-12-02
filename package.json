@@ -1,6 +1,6 @@
 {
 	"name": "starlight-git-versions",
-	"version": "0.0.1",
+	"version": "0.1.0",
 	"type": "module",
 	"description": "Starlight plugin: documentation versions archived from git refs, with changelog, sidebar change markers and read state.",
 	"license": "GPL-3.0-or-later",

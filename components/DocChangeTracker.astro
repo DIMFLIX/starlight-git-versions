@@ -25,7 +25,8 @@ const payload = {
 	locales: versionsData.locales,
 	route,
 	changes,
-	changelogRoute: 'changelog',
+	changelogRoute: versionsData.changelogRoute,
+	storagePrefix: versionsData.storagePrefix,
 };
 ---
 
@@ -51,7 +52,7 @@ const payload = {
 		// Opening a marked page counts as reading it; the marker disappears on
 		// the next page load, including this one's sidebar.
 		const route = data.route ?? '';
-		const key = readKey(data.bucket, data.locale);
+		const key = readKey(data.bucket, data.locale, data.storagePrefix);
 		const read = loadReadSet(key);
 		const wasReadBefore = read.has(route);
 		if (route in changes && !wasReadBefore) {

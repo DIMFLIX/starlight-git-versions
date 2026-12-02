@@ -66,7 +66,13 @@ function rewriteLinks(text: string, slug: string, locales: readonly string[]): s
  */
 export function transformForArchive(
 	content: string,
-	{ slug, locale, route, locales }: { slug: string; locale: string; route: string; locales: readonly string[] }
+	{
+		slug,
+		locale,
+		route,
+		locales,
+		move = true,
+	}: { slug: string; locale: string; route: string; locales: readonly string[]; move?: boolean }
 ): string {
 	const { frontmatter, body } = splitFrontmatter(content);
 	const explicitSlug = [locale, slug, route].filter(Boolean).join('/');
@@ -82,12 +88,13 @@ export function transformForArchive(
 		if (slugIndex === -1) lines.unshift(slugLine);
 		else lines[slugIndex] = slugLine;
 		nextFrontmatter = lines.join('\n');
-		// Asset paths in `hero.image.file` and similar fields gain one level.
-		nextFrontmatter = nextFrontmatter.replace(/(file:\s*['"]?)\.\.\//g, '$1../../');
+		// Asset paths in `hero.image.file` and similar fields gain one level —
+		// but only when the page is actually moved one directory deeper.
+		if (move) nextFrontmatter = nextFrontmatter.replace(/(file:\s*['"]?)\.\.\//g, '$1../../');
 		nextFrontmatter = rewriteLinks(nextFrontmatter, slug, locales);
 	}
 
-	nextBody = nextBody.replace(/(from\s+['"])\.\.\//g, '$1../../');
+	if (move) nextBody = nextBody.replace(/(from\s+['"])\.\.\//g, '$1../../');
 	nextBody = rewriteLinks(nextBody, slug, locales);
 
 	return ensureNoindex(joinFrontmatter(nextFrontmatter, nextBody));
@@ -128,6 +135,9 @@ export function expectedVersionFiles(
 ): Map<string, string> {
 	const files = new Map<string, string>();
 	const ref = version.ref ?? `docs/${version.slug}`;
+	// `versioned` archives already live inside their slug directory in the ref,
+	// so their pages are copied in place instead of being moved one level down.
+	const move = version.layout !== 'versioned';
 
 	if (!refExists(projectRoot, ref)) {
 		throw new Error(
@@ -141,19 +151,22 @@ export function expectedVersionFiles(
 	for (const locale of locales) {
 		// `locale` is empty for a single-language site whose docs live at the
 		// docs root, so the prefix must not keep a trailing slash.
-		const prefix = `${config.docsDir}/${locale}`.replace(/\/+$/, '');
+		const prefix = [config.docsDir, locale, move ? '' : version.slug]
+			.filter(Boolean)
+			.join('/')
+			.replace(/\/+$/, '');
 		for (const repoPath of listRefFiles(projectRoot, ref, prefix)) {
 			const rel = repoPath.slice(prefix.length).replace(/^\/+/, '');
 			if (!rel || rel.startsWith('_')) continue;
 			const segments = rel.split('/');
 			// Skip archives that already exist inside the snapshot itself.
-			if (segments.length > 1 && isVersionSlug(segments[0])) continue;
+			if (move && segments.length > 1 && isVersionSlug(segments[0])) continue;
 			const content = showRefFile(projectRoot, ref, repoPath);
 			const route = routeFromFile(prefix, repoPath, null);
 			files.set(
 				[locale, version.slug, rel].filter(Boolean).join('/'),
 				/\.(md|mdx)$/.test(rel)
-					? transformForArchive(content, { slug: version.slug, locale, route, locales })
+					? transformForArchive(content, { slug: version.slug, locale, route, locales, move })
 					: content
 			);
 		}

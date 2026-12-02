@@ -43,7 +43,12 @@ export interface PluginData {
 	titles: Record<string, Record<string, string | null>>;
 	changelog: Record<string, ChangelogBucket>;
 	changelogRoute: string;
+	/** Page title of the changelog: string or a per-locale map. */
+	changelogTitle: string | Record<string, string> | null;
+	changelogDescription: string | Record<string, string> | null;
 	groupsPrefix: string;
+	/** localStorage key prefix shared by the sidebar markers and the changelog. */
+	storagePrefix: string;
 }
 
 const CHANGE_TYPES = new Set(['new', 'changed', 'removed']);
@@ -142,10 +147,10 @@ function readChangelogFile(projectRoot: string, config: PluginConfig, version: V
 		const file = candidates.find((candidate) => existsSync(candidate));
 		return file ? readJson(file) : null;
 	}
-	const file = path.join(
-		projectRoot,
-		version.changelog ?? path.join(config.versionsDir, version.slug, 'changelog.json')
-	);
+	const authored = version.changelog ?? path.join(config.versionsDir, version.slug, 'changelog.json');
+	const fromRoot = path.join(projectRoot, authored);
+	const fromVersionsDir = path.join(projectRoot, config.versionsDir, authored);
+	const file = !path.isAbsolute(authored) && !existsSync(fromRoot) ? fromVersionsDir : fromRoot;
 	return existsSync(file) ? readJson(file) : null;
 }
 
@@ -238,7 +243,10 @@ export function buildPayload(
 			titles,
 			changelog,
 			changelogRoute: trimRoute(config.changelog.route),
+			changelogTitle: config.changelog.title,
+			changelogDescription: config.changelog.description,
 			groupsPrefix: config.groupsPrefix,
+			storagePrefix: config.storagePrefix,
 		},
 		problems,
 	};
